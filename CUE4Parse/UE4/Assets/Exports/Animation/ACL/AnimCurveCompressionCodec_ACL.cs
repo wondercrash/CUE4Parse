@@ -18,6 +18,7 @@ public class AnimCurveCompressionCodec_ACL : UAnimCurveCompressionCodec
         {
             nReadCurveACLData(compressedTracks.Handle, floatKeysPtr);
         }
+        GC.KeepAlive(compressedTracks);
 
         var floatCurves = new FFloatCurve[names.Length];
         for (var curveIndex = 0; curveIndex < floatCurves.Length; curveIndex++)

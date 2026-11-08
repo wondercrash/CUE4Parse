@@ -48,7 +48,7 @@ namespace CUE4Parse_Conversion.Materials
             savedFilePath = string.Empty;
 
             savedFilePath = FixAndCreatePath(baseDirectory, _internalFilePath, "json");
-            File.WriteAllTextAsync(savedFilePath, JsonConvert.SerializeObject(_materialData, Formatting.Indented));
+            File.WriteAllText(savedFilePath, JsonConvert.SerializeObject(_materialData, Formatting.Indented));
             label = Path.GetFileName(savedFilePath);
 
             Parallel.ForEach(_materialData.Parameters.Textures.Values, texture =>

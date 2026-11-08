@@ -125,7 +125,37 @@ namespace CUE4Parse_Conversion.Animations
             return animSet;
         }
 
+        [ThreadStatic] private static Dictionary<string, CAnimSequence>? _sequenceCache;
+
+        /// <summary>
+        /// Caches converted sequences on the calling thread, keyed by sequence and skeleton object path,
+        /// until the returned scope is disposed. Callers always receive a deep clone.
+        /// </summary>
+        public static IDisposable BeginSequenceCache()
+        {
+            _sequenceCache = new Dictionary<string, CAnimSequence>(StringComparer.Ordinal);
+            return new CacheScope();
+        }
+
+        private sealed class CacheScope : IDisposable
+        {
+            public void Dispose() => _sequenceCache = null;
+        }
+
         private static CAnimSequence ConvertSequence(this UAnimSequence animSequence, USkeleton skeleton)
+        {
+            var cache = _sequenceCache;
+            if (cache == null) return animSequence.ConvertSequenceUncached(skeleton);
+
+            var key = animSequence.GetPathName() + "|" + skeleton.GetPathName();
+            if (cache.TryGetValue(key, out var cached)) return cached.Clone();
+
+            var result = animSequence.ConvertSequenceUncached(skeleton);
+            cache[key] = result;
+            return result.Clone();
+        }
+
+        private static CAnimSequence ConvertSequenceUncached(this UAnimSequence animSequence, USkeleton skeleton)
         {
             var animSeq = new CAnimSequence(animSequence, skeleton);
 
@@ -198,6 +228,7 @@ namespace CUE4Parse_Conversion.Animations
                             nReadACLData(tracks.Handle, refPosePtr, trackToSkeletonMapPtr, atomKeysPtr);
                         }
                     }
+                    GC.KeepAlive(tracks);
 
                     // Prepare buffers of all samples of each transform property for the native code to populate
                     var posKeys = new FVector[atomKeys.Length];

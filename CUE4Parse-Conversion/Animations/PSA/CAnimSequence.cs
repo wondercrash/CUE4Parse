@@ -42,6 +42,25 @@ namespace CUE4Parse_Conversion.Animations.PSA
             Tracks = new List<CAnimTrack>(OriginalSequence.GetNumTracks());
         }
 
+        private CAnimSequence(CAnimSequence source)
+        {
+            OriginalSequence = source.OriginalSequence;
+            RetargetBasePose = source.RetargetBasePose is null ? null : (FTransform[]) source.RetargetBasePose.Clone();
+            Name = source.Name;
+            SlotName = source.SlotName;
+            NumFrames = source.NumFrames;
+            FramesPerSecond = source.FramesPerSecond;
+            IsAdditive = source.IsAdditive;
+            StartPos = source.StartPos;
+            AnimEndTime = source.AnimEndTime;
+            LoopingCount = source.LoopingCount;
+            Tracks = new List<CAnimTrack>(source.Tracks.Capacity);
+            foreach (var track in source.Tracks) Tracks.Add(track.Clone());
+        }
+
+        /// <summary>Deep copy: every array and track is copied; only the parsed <see cref="OriginalSequence"/> is shared.</summary>
+        public CAnimSequence Clone() => new(this);
+
         public void RetargetTracks(USkeleton skeleton)
         {
             var retargetBasePose = RetargetBasePose is not null;

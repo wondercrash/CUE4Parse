@@ -28,7 +28,7 @@ namespace CUE4Parse_Conversion.Meshes
             });
 
             savedFilePath = FixAndCreatePath(baseDirectory, FileName);
-            File.WriteAllBytesAsync(savedFilePath, FileData);
+            File.WriteAllBytes(savedFilePath, FileData);
             label = Path.GetFileName(savedFilePath);
             return File.Exists(savedFilePath);
         }
