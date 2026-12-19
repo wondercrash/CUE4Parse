@@ -49,6 +49,32 @@ namespace CUE4Parse_Conversion.Writers.ActorX.Structs.Animations
             Tracks = new List<CAnimTrack>(OriginalSequence.GetNumTracks());
         }
 
+        private CAnimSequence(CAnimSequence source)
+        {
+            OriginalSequence = source.OriginalSequence;
+            Skeleton = source.Skeleton;
+            RetargetBasePose = (FTransform[]?) source.RetargetBasePose?.Clone();
+
+            Name = source.Name;
+            SlotName = source.SlotName;
+            NumFrames = source.NumFrames;
+            FramesPerSecond = source.FramesPerSecond;
+            IsAdditive = source.IsAdditive;
+
+            StartPos = source.StartPos;
+            AnimEndTime = source.AnimEndTime;
+            LoopingCount = source.LoopingCount;
+            Tracks = new List<CAnimTrack>(source.Tracks.Capacity);
+            foreach (var track in source.Tracks)
+                Tracks.Add(track.Clone());
+
+            _retargeted = source._retargeted;
+            _hasAdditiveTracks = source._hasAdditiveTracks;
+        }
+
+        /// <summary>Deep copy: every array and track is copied, only the parsed assets are shared.</summary>
+        public CAnimSequence Clone() => new(this);
+
         /// <summary>
         /// Retargets the animation onto a specific reference skeleton, modifying the tracks in place.
         /// This is a one-shot operation, and the tracks will only fit that skeleton afterward.

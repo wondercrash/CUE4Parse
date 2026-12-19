@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -128,7 +129,56 @@ namespace CUE4Parse_Conversion.Animations
             return animSet;
         }
 
+        private static readonly AsyncLocal<SequenceCacheScope?> _sequenceCache = new();
+
+        /// <summary>
+        /// Caches converted sequences, keyed by sequence and skeleton path, until the returned scope is disposed.
+        /// Montages and composites often share segment sequences, so this avoids decoding them again.
+        /// The scope flows with the execution context: work started inside it, including the parallel
+        /// exporters of an <see cref="ExportSession"/>, shares the cache. Callers always receive a deep copy.
+        /// </summary>
+        public static IDisposable BeginSequenceCache()
+        {
+            var scope = new SequenceCacheScope(_sequenceCache.Value);
+            _sequenceCache.Value = scope;
+            return scope;
+        }
+
+        private sealed class SequenceCacheScope(SequenceCacheScope? previous) : IDisposable
+        {
+            public readonly ConcurrentDictionary<string, Lazy<CAnimSequence>> Sequences = new(StringComparer.Ordinal);
+            public volatile bool IsDisposed;
+
+            public void Dispose()
+            {
+                IsDisposed = true;
+                if (ReferenceEquals(_sequenceCache.Value, this)) _sequenceCache.Value = previous;
+                Sequences.Clear();
+            }
+        }
+
         private static CAnimSequence ConvertSequence(this UAnimSequence animSequence, USkeleton skeleton)
+        {
+            if (_sequenceCache.Value is not { IsDisposed: false } scope)
+                return animSequence.ConvertSequenceUncached(skeleton);
+
+            var key = animSequence.GetPathName() + '|' + skeleton.GetPathName();
+            var entry = scope.Sequences.GetOrAdd(key, static (_, state) =>
+                new Lazy<CAnimSequence>(() => state.Sequence.ConvertSequenceUncached(state.Skeleton)),
+                (Sequence: animSequence, Skeleton: skeleton));
+            try
+            {
+                return entry.Value.Clone();
+            }
+            catch
+            {
+                // a failed conversion is not cached, the next caller tries again
+                scope.Sequences.TryRemove(new KeyValuePair<string, Lazy<CAnimSequence>>(key, entry));
+                throw;
+            }
+        }
+
+        private static CAnimSequence ConvertSequenceUncached(this UAnimSequence animSequence, USkeleton skeleton)
         {
             var animSeq = new CAnimSequence(animSequence, skeleton);
 

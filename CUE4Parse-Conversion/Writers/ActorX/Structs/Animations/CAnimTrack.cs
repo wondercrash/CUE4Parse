@@ -21,6 +21,18 @@ namespace CUE4Parse_Conversion.Writers.ActorX.Structs.Animations
             KeyScale = new FVector[length];
         }
 
+        /// <summary>Deep copy of every key and time array.</summary>
+        public CAnimTrack Clone() => new()
+        {
+            KeyQuat = (FQuat[]) KeyQuat.Clone(),
+            KeyPos = (FVector[]) KeyPos.Clone(),
+            KeyScale = (FVector[]) KeyScale.Clone(),
+            KeyTime = (float[]) KeyTime.Clone(),
+            KeyQuatTime = (float[]) KeyQuatTime.Clone(),
+            KeyPosTime = (float[]) KeyPosTime.Clone(),
+            KeyScaleTime = (float[]) KeyScaleTime.Clone(),
+        };
+
         // 3 time arrays; should be used either KeyTime or KeyQuatTime + KeyPosTime
         // When the corresponding array is empty, it will assume that Array[i] == i
         public float[] KeyQuatTime = Array.Empty<float>();
